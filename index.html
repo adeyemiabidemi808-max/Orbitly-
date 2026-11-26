@@ -1,29 +1,35 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090b18">
-<meta name="description" content="Orbitly — Everything You Love, All in One Universe.">
-<title>Orbitly — Everything You Love, All in One Universe</title>
-<style>
-:root{color-scheme:dark;--bg:#090b18;--panel:#141a30;--line:#29314e;--muted:#a7b0ca;--violet:#9b83ff;--cyan:#66e5d5}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#33255f 0,transparent 38%),var(--bg);color:#f7f8ff;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:1180px;margin:auto;padding:0 22px}.bar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18}.brand{font-size:24px;font-weight:850;letter-spacing:-1px}.brand b{display:inline-grid;place-items:center;width:35px;height:35px;margin-right:9px;border-radius:12px;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#11152a}.nav{display:flex;gap:22px;color:var(--muted)}.nav a{color:inherit;text-decoration:none}.nav a:hover{color:white}.btn{display:inline-block;border-radius:12px;padding:11px 17px;background:linear-gradient(110deg,#9278ff,#628fff);color:white;text-decoration:none;font-weight:750}.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:25px;align-items:center;padding:76px 0 54px}.eyebrow{color:var(--cyan);font-weight:800;font-size:12px;letter-spacing:2px;text-transform:uppercase}.hero h1{font-size:clamp(42px,6vw,70px);line-height:1.02;letter-spacing:-3px;margin:18px 0}.hero h1 span{background:linear-gradient(90deg,#b4a4ff,#65e5d6);background-clip:text;color:transparent}.hero p{max-width:570px;color:var(--muted);font-size:17px}.art{height:300px;border:1px solid var(--line);border-radius:28px;background:radial-gradient(circle,#5545a0 0,#25204f 35%,#141a30 72%);display:grid;place-items:center;position:relative;overflow:hidden}.orbit{width:190px;height:190px;border:1px solid #b4a4ff88;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 70px #9278ff55}.planet{width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#b49aff,#5ce4d4)}.float{position:absolute;background:#171e37;border:1px solid #ffffff2a;padding:9px 13px;border-radius:12px;font-weight:700}.one{top:23%;left:9%}.two{right:8%;top:30%}.three{bottom:17%;left:24%}.section{padding:25px 0}.section h2{font-size:25px;margin:0 0 5px}.desc{color:var(--muted);margin:0 0 20px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:linear-gradient(145deg,#171e36,#111629);border:1px solid var(--line);border-radius:18px;padding:19px;min-height:150px}.ico{font-size:24px}.card h3{margin:15px 0 4px}.card p{color:var(--muted);font-size:13px;margin:0}.foot{margin-top:35px;padding:25px 0;border-top:1px solid #ffffff18;color:var(--muted);font-size:12px}@media(max-width:760px){.nav{gap:12px;overflow:auto;font-size:13px}.bar{gap:10px}.bar .btn{display:none}.hero{grid-template-columns:1fr;padding:48px 0 28px}.art{height:220px}.grid{grid-template-columns:repeat(2,1fr)}.hero h1{letter-spacing:-2px}}
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b18"><meta name="description" content="Orbitly — videos, creators and communities in one universe.">
+<title>Orbitly — Your world. One universe.</title><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<header class="bar wrap"><div class="brand"><b>O</b>orbitly</div><nav class="nav"><a href="#home">Home</a><a href="#vibe">Vibe</a><a href="#matches">Matches</a><a href="#market">Market</a><a href="#discover">Discover</a><a href="#profile">Profile</a></nav><a class="btn" href="#discover">Explore Orbitly</a></header>
+<header class="topbar wrap"><div class="brand"><b>O</b>orbitly</div><nav><a href="#home">Home</a><a href="#vibe">Vibe</a><a href="#matches">Matches</a><a href="#market">Market</a><a href="#discover">Discover</a></nav></header>
 <main class="wrap" id="home">
-<section class="hero"><div><div class="eyebrow">Your world. One universe.</div><h1>Find your next <span>favourite thing.</span></h1><p>Explore videos, follow creators, catch football updates, discover music, connect with communities and browse the things you love — all in one place.</p><a class="btn" href="#discover">Start exploring ↗</a></div><div class="art" aria-hidden="true"><div class="orbit"><div class="planet"></div></div><span class="float one">✦ Trending</span><span class="float two">⚽ Matches</span><span class="float three">♫ Discover</span></div></section>
-<section class="section" id="discover"><h2>Explore your universe</h2><p class="desc">A place for every interest and something new around every corner.</p><div class="grid">
-<article class="card" id="vibe"><div class="ico">▶️</div><h3>Vibe</h3><p>Discover short and long videos from creators.</p></article>
-<article class="card" id="matches"><div class="ico">⚽</div><h3>Matches</h3><p>Follow fixtures, results and football conversations.</p></article>
-<article class="card" id="market"><div class="ico">◇</div><h3>Market</h3><p>Explore products, listings and creator picks.</p></article>
-<article class="card"><div class="ico">◎</div><h3>Communities</h3><p>Connect with people who share your interests.</p></article>
-<article class="card"><div class="ico">♫</div><h3>Music discoveries</h3><p>Find music shared by creators who own the rights.</p></article>
-<article class="card"><div class="ico">✧</div><h3>Creators</h3><p>Meet new voices and follow their work.</p></article>
-<article class="card"><div class="ico">⚡</div><h3>Challenges</h3><p>Take part in activities across Orbitly.</p></article>
-<article class="card" id="profile"><div class="ico">✦</div><h3>Your profile</h3><p>Build your presence and manage your account.</p></article>
-</div></section>
-</main><footer class="wrap foot">© 2026 Orbitly · Everything You Love, All in One Universe.</footer>
+<section class="hero"><div><div class="eyebrow">Your world. One universe.</div><h1>Find your next <span class="gradient">favourite thing.</span></h1><p>Watch videos, share your creativity, follow creators and discover communities. Start with the Orbitly video feed.</p></div><div class="hero-art" aria-hidden="true"><div class="orb"><div class="planet"></div></div></div></section>
+<div id="notice" class="notice" role="status" aria-live="polite"></div>
+<section id="auth-panel" class="panel auth-panel">
+<h2 id="auth-title">Welcome to Orbitly</h2><p class="muted">Sign in or create an account to join the community.</p>
+<form id="auth-form"><input id="auth-mode" type="hidden" value="login">
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
+<div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required></div>
+<button id="auth-submit" class="btn" type="submit">Sign in</button></form>
+<button id="auth-switch" class="text-btn" type="button">New to Orbitly? Create an account</button>
+</section>
+<section id="app-panel" hidden>
+<div class="panel section-head"><div><strong>Your Orbitly account</strong><div id="account-label" class="muted"></div></div><button id="signout" class="btn secondary">Sign out</button></div>
+<section id="upload-panel" class="panel"><h2>Share a video</h2><p class="muted">Choose an existing video from your phone gallery. Orbitly does not use in-app recording. MP4, WebM or MOV · up to 50 MB.</p>
+<form id="upload-form">
+<div class="field"><label for="video-file">Choose video from gallery</label><input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime" required></div>
+<div class="field"><label for="video-title">Video title</label><input id="video-title" maxlength="120" placeholder="Give your video a title"></div>
+<div class="field"><label for="video-description">Description</label><textarea id="video-description" maxlength="2000" placeholder="Tell viewers what this video is about"></textarea></div>
+<button id="upload-submit" class="btn" type="submit">Publish video</button>
+</form></section>
+<section id="vibe" class="section"><div class="section-head"><div><h2>Vibe feed</h2><p class="muted">Latest public videos from Orbitly creators.</p></div><button id="refresh-feed" class="btn secondary">Refresh</button></div><div id="feed" class="feed"><div class="empty">Your feed is loading…</div></div></section>
+</section>
+</main>
+<footer class="wrap">© 2026 Orbitly · Built for creators and communities.</footer>
+<script type="module" src="./app.js"></script>
 </body></html>
