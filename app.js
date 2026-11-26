@@ -1,0 +1,166 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://swtbaokvntqqrqahnuyq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Y6GNok2VSuWMbIR9MoIaiw_Ns14N5zZ";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const BUCKET = "orbitly-videos";
+let currentUser = null;
+
+const $ = (id) => document.getElementById(id);
+const status = (message, kind = "") => {
+  const el = $("notice");
+  el.textContent = message;
+  el.className = "notice " + kind;
+};
+const safe = (value = "") => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usernameFrom = (email, id) => {
+  const base = (email || "creator").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 16) || "creator";
+  return base + "_" + id.replace(/-/g, "").slice(0, 5);
+};
+
+async function ensureProfile(user) {
+  const { data: found, error: readError } = await supabase.from("profiles").select("id").eq("id", user.id).maybeSingle();
+  if (readError) throw readError;
+  if (!found) {
+    const username = usernameFrom(user.email, user.id);
+    const { error } = await supabase.from("profiles").insert({
+      id: user.id, username, display_name: user.user_metadata?.display_name || username
+    });
+    if (error) throw error;
+  }
+}
+
+function showApp(user) {
+  currentUser = user;
+  $("auth-panel").hidden = true;
+  $("app-panel").hidden = false;
+  $("account-label").textContent = user.email || "Signed in";
+  $("upload-panel").hidden = false;
+  loadFeed();
+}
+function showAuth() {
+  currentUser = null;
+  $("auth-panel").hidden = false;
+  $("app-panel").hidden = true;
+}
+
+$("auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  const mode = $("auth-mode").value;
+  $("auth-submit").disabled = true;
+  status(mode === "signup" ? "Creating your account…" : "Signing in…");
+  try {
+    const result = mode === "signup"
+      ? await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signInWithPassword({ email, password });
+    if (result.error) throw result.error;
+    if (!result.data.session) {
+      status("Check your email to confirm your account, then return here to sign in.", "success");
+      return;
+    }
+    await ensureProfile(result.data.user);
+    showApp(result.data.user);
+    status("You're signed in. Welcome to Orbitly.", "success");
+  } catch (error) {
+    status(error.message || "Authentication failed.", "error");
+  } finally {
+    $("auth-submit").disabled = false;
+  }
+});
+
+$("auth-switch").addEventListener("click", () => {
+  const signup = $("auth-mode").value !== "signup";
+  $("auth-mode").value = signup ? "signup" : "login";
+  $("auth-submit").textContent = signup ? "Create account" : "Sign in";
+  $("auth-switch").textContent = signup ? "Already have an account? Sign in" : "New to Orbitly? Create an account";
+  $("auth-title").textContent = signup ? "Join Orbitly" : "Welcome back";
+});
+
+$("signout").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  showAuth();
+  status("You have signed out.");
+});
+
+async function loadFeed() {
+  const feed = $("feed");
+  feed.innerHTML = '<div class="empty">Loading videos…</div>';
+  const { data, error } = await supabase.from("videos")
+    .select("id,user_id,title,description,video_path,created_at")
+    .eq("status", "published").eq("visibility", "public")
+    .order("created_at", { ascending: false }).limit(30);
+  if (error) {
+    feed.innerHTML = '<div class="empty">Could not load the feed: ' + safe(error.message) + '</div>';
+    return;
+  }
+  if (!data?.length) {
+    feed.innerHTML = '<div class="empty"><strong>Your feed starts here.</strong><br>Be the first to share a video with the Orbitly community.</div>';
+    return;
+  }
+  const cards = await Promise.all(data.map(async video => {
+    const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(video.video_path, 3600);
+    return { ...video, url: signed?.signedUrl };
+  }));
+  feed.innerHTML = cards.map(video => `
+    <article class="video-card">
+      ${video.url ? `<video controls playsinline preload="metadata" src="${safe(video.url)}"></video>` : '<div class="video-unavailable">Video preview unavailable</div>'}
+      <div class="video-copy"><h3>${safe(video.title || "Untitled video")}</h3><p>${safe(video.description || "")}</p><small>Shared ${new Date(video.created_at).toLocaleDateString()}</small></div>
+    </article>`).join("");
+}
+
+$("refresh-feed").addEventListener("click", loadFeed);
+$("upload-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentUser) return status("Sign in before uploading.", "error");
+  const file = $("video-file").files[0];
+  if (!file) return status("Choose a video from your phone gallery first.", "error");
+  const allowed = ["video/mp4", "video/webm", "video/quicktime"];
+  if (!allowed.includes(file.type)) return status("Choose an MP4, WebM or MOV video.", "error");
+  if (file.size > 50 * 1024 * 1024) return status("This video is over the current 50 MB upload limit.", "error");
+  const title = $("video-title").value.trim() || file.name.replace(/\.[^.]+$/, "");
+  const description = $("video-description").value.trim();
+  const ext = file.name.split(".").pop().toLowerCase();
+  const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
+  $("upload-submit").disabled = true;
+  status("Uploading your video… Keep this page open.");
+  try {
+    const { data: row, error: insertError } = await supabase.from("videos").insert({
+      user_id: currentUser.id, title, description, video_kind: "short",
+      visibility: "public", status: "draft", mime_type: file.type, file_size_bytes: file.size
+    }).select("id").single();
+    if (insertError) throw insertError;
+    const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, {
+      contentType: file.type, upsert: false
+    });
+    if (uploadError) {
+      await supabase.from("videos").delete().eq("id", row.id);
+      throw uploadError;
+    }
+    const { error: updateError } = await supabase.from("videos").update({
+      video_path: path, status: "published"
+    }).eq("id", row.id).eq("user_id", currentUser.id);
+    if (updateError) throw updateError;
+    $("upload-form").reset();
+    status("Video published to Orbitly.", "success");
+    await loadFeed();
+  } catch (error) {
+    status(error.message || "Upload failed. Please try again.", "error");
+  } finally {
+    $("upload-submit").disabled = false;
+  }
+});
+
+(async function init() {
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user) {
+    try {
+      await ensureProfile(data.session.user);
+      showApp(data.session.user);
+    } catch (error) {
+      status(error.message || "Could not load your profile.", "error");
+      showAuth();
+    }
+  } else showAuth();
+})();
