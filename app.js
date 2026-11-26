@@ -99,18 +99,103 @@ async function loadFeed() {
     feed.innerHTML = '<div class="empty"><strong>Your feed starts here.</strong><br>Be the first to share a video with the Orbitly community.</div>';
     return;
   }
+  const ids = data.map(v => v.id);
+  const userIds = [...new Set(data.map(v => v.user_id))];
+  const [likesResult, commentsResult, profilesResult] = await Promise.all([
+    supabase.from("video_likes").select("video_id,user_id").in("video_id", ids),
+    supabase.from("comments").select("id,video_id,user_id,body,created_at").in("video_id", ids).order("created_at", { ascending: false }).limit(90),
+    supabase.from("profiles").select("id,username,display_name").in("id", userIds)
+  ]);
+  const likes = likesResult.data || [];
+  const comments = commentsResult.data || [];
+  const profiles = new Map((profilesResult.data || []).map(p => [p.id, p]));
   const cards = await Promise.all(data.map(async video => {
     const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(video.video_path, 3600);
-    return { ...video, url: signed?.signedUrl };
+    const videoLikes = likes.filter(l => l.video_id === video.id);
+    const videoComments = comments.filter(c => c.video_id === video.id).slice(0, 3);
+    const owner = profiles.get(video.user_id);
+    return { ...video, url: signed?.signedUrl, likeCount: videoLikes.length,
+      liked: videoLikes.some(l => l.user_id === currentUser?.id),
+      creator: owner?.display_name || owner?.username || "Orbitly creator",
+      comments: videoComments };
   }));
   feed.innerHTML = cards.map(video => `
-    <article class="video-card">
+    <article class="video-card" data-video-id="${safe(video.id)}">
       ${video.url ? `<video controls playsinline preload="metadata" src="${safe(video.url)}"></video>` : '<div class="video-unavailable">Video preview unavailable</div>'}
-      <div class="video-copy"><h3>${safe(video.title || "Untitled video")}</h3><p>${safe(video.description || "")}</p><small>Shared ${new Date(video.created_at).toLocaleDateString()}</small></div>
+      <div class="video-copy">
+        <div class="creator-name">@${safe(video.creator)}</div>
+        <h3>${safe(video.title || "Untitled video")}</h3>
+        <p>${safe(video.description || "")}</p>
+        <small>Shared ${new Date(video.created_at).toLocaleDateString()}</small>
+        <div class="engagement-row">
+          <button class="engage-btn like-btn ${video.liked ? "is-liked" : ""}" data-action="like" aria-pressed="${video.liked}">♥ <span>${video.likeCount}</span> Likes</button>
+          <span class="comment-count">▤ ${comments.filter(c => c.video_id === video.id).length} Comments</span>
+        </div>
+        <div class="comment-list">
+          ${video.comments.map(c => `<p class="comment"><strong>${safe(profiles.get(c.user_id)?.username || "Creator")}</strong> ${safe(c.body)}</p>`).join("")}
+        </div>
+        <form class="comment-form" data-video-id="${safe(video.id)}">
+          <input name="comment" maxlength="2000" placeholder="Write a comment…" required aria-label="Write a comment">
+          <button class="btn secondary" type="submit">Post</button>
+        </form>
+      </div>
     </article>`).join("");
 }
 
 $("refresh-feed").addEventListener("click", loadFeed);
+
+$("feed").addEventListener("click", async (event) => {
+  const button = event.target.closest('[data-action="like"]');
+  if (!button) return;
+  if (!currentUser) return status("Sign in to like videos.", "error");
+  const card = button.closest("[data-video-id]");
+  const videoId = card?.dataset.videoId;
+  if (!videoId) return;
+  button.disabled = true;
+  try {
+    const { data: existing, error: lookupError } = await supabase.from("video_likes")
+      .select("video_id").eq("video_id", videoId).eq("user_id", currentUser.id).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existing) {
+      const { error } = await supabase.from("video_likes").delete()
+        .eq("video_id", videoId).eq("user_id", currentUser.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from("video_likes").insert({ video_id: videoId, user_id: currentUser.id });
+      if (error) throw error;
+    }
+    await loadFeed();
+  } catch (error) {
+    status(error.message || "Could not update your like.", "error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("feed").addEventListener("submit", async (event) => {
+  const form = event.target.closest(".comment-form");
+  if (!form) return;
+  event.preventDefault();
+  if (!currentUser) return status("Sign in to comment.", "error");
+  const body = new FormData(form).get("comment")?.toString().trim();
+  if (!body) return;
+  const submit = form.querySelector("button");
+  submit.disabled = true;
+  try {
+    const { error } = await supabase.from("comments").insert({
+      video_id: form.dataset.videoId, user_id: currentUser.id, body
+    });
+    if (error) throw error;
+    await loadFeed();
+    status("Comment posted.", "success");
+  } catch (error) {
+    status(error.message || "Could not post your comment.", "error");
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+
 $("upload-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser) return status("Sign in before uploading.", "error");
