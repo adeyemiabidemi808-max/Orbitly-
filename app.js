@@ -101,13 +101,15 @@ async function loadFeed() {
   }
   const ids = data.map(v => v.id);
   const userIds = [...new Set(data.map(v => v.user_id))];
-  const [likesResult, commentsResult, profilesResult] = await Promise.all([
+  const [likesResult, commentsResult, profilesResult, followsResult] = await Promise.all([
     supabase.from("video_likes").select("video_id,user_id").in("video_id", ids),
     supabase.from("comments").select("id,video_id,user_id,body,created_at").in("video_id", ids).order("created_at", { ascending: false }).limit(90),
-    supabase.from("profiles").select("id,username,display_name").in("id", userIds)
+    supabase.from("profiles").select("id,username,display_name").in("id", userIds),
+    supabase.from("follows").select("follower_id,following_id").in("following_id", userIds)
   ]);
   const likes = likesResult.data || [];
   const comments = commentsResult.data || [];
+  const follows = followsResult.data || [];
   const profiles = new Map((profilesResult.data || []).map(p => [p.id, p]));
   const cards = await Promise.all(data.map(async video => {
     const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(video.video_path, 3600);
@@ -116,6 +118,8 @@ async function loadFeed() {
     const owner = profiles.get(video.user_id);
     return { ...video, url: signed?.signedUrl, likeCount: videoLikes.length,
       liked: videoLikes.some(l => l.user_id === currentUser?.id),
+      isFollowing: follows.some(f => f.follower_id === currentUser?.id && f.following_id === video.user_id),
+      followerCount: follows.filter(f => f.following_id === video.user_id).length,
       creator: owner?.display_name || owner?.username || "Orbitly creator",
       comments: videoComments };
   }));
@@ -123,7 +127,7 @@ async function loadFeed() {
     <article class="video-card" data-video-id="${safe(video.id)}">
       ${video.url ? `<video controls playsinline preload="metadata" src="${safe(video.url)}"></video>` : '<div class="video-unavailable">Video preview unavailable</div>'}
       <div class="video-copy">
-        <div class="creator-name">@${safe(video.creator)}</div>
+        <div class="creator-line"><div class="creator-name">@${safe(video.creator)}</div>${video.user_id !== currentUser?.id ? `<button class="follow-btn ${video.isFollowing ? "following" : ""}" data-action="follow" data-user-id="${safe(video.user_id)}">${video.isFollowing ? "Following" : "Follow"}</button>` : '<span class="you-label">Your video</span>'}</div><div class="follower-total">${video.followerCount} followers</div>
         <h3>${safe(video.title || "Untitled video")}</h3>
         <p>${safe(video.description || "")}</p>
         <small>Shared ${new Date(video.created_at).toLocaleDateString()}</small>
@@ -145,6 +149,32 @@ async function loadFeed() {
 $("refresh-feed").addEventListener("click", loadFeed);
 
 $("feed").addEventListener("click", async (event) => {
+  const followButton = event.target.closest('[data-action="follow"]');
+  if (followButton) {
+    if (!currentUser) return status("Sign in to follow creators.", "error");
+    const targetId = followButton.dataset.userId;
+    if (!targetId || targetId === currentUser.id) return;
+    followButton.disabled = true;
+    try {
+      const { data: existing, error: lookupError } = await supabase.from("follows")
+        .select("follower_id").eq("follower_id", currentUser.id).eq("following_id", targetId).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing) {
+        const { error } = await supabase.from("follows").delete()
+          .eq("follower_id", currentUser.id).eq("following_id", targetId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("follows").insert({ follower_id: currentUser.id, following_id: targetId });
+        if (error) throw error;
+      }
+      await loadFeed();
+    } catch (error) {
+      status(error.message || "Could not update your follow.", "error");
+    } finally {
+      followButton.disabled = false;
+    }
+    return;
+  }
   const button = event.target.closest('[data-action="like"]');
   if (!button) return;
   if (!currentUser) return status("Sign in to like videos.", "error");
